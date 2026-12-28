@@ -1,12 +1,17 @@
 (function () {
     function getDoubanDetail(src, e) {
+        // 同步守卫：每个 <douban> 元素最多渲染一次（标记在 fetch 之前置位）
+        if (e.getAttribute('data-douban-loaded') === 'true') {
+            return;
+        }
+        e.setAttribute('data-douban-loaded', 'true');
         var url = '/apis/api.douban.moony.la/v1alpha1/doubanmovies/-/getDoubanDetail?url=' + src;
         fetch(url)
                 .then(response => response.json())
                 .then(data => {
                     renderer(data, e);
                 })
-                .catch(console.error)
+                .catch(err => { console.error(err); e.removeAttribute('data-douban-loaded'); })
     }
 
     function renderer(data, e) {
@@ -30,33 +35,31 @@
         e.appendChild(r);
     }
 
-    const mf = () => {
-        const observer = new IntersectionObserver((entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    const e = entry.target;
-                    const src = e.getAttribute("src");
-                    if (src != null && src != '') {
-                        getDoubanDetail(src, e);
-                        observer.unobserve(e); // 停止观察已经加载的元素，防止重复加载
-                    }
-                }
-            });
+    // 直接加载所有未加载的 <douban>，不依赖 IntersectionObserver(0 尺寸元素不会触发)
+    function loadDouban() {
+        document.querySelectorAll("douban").forEach(function (e) {
+            var src = e.getAttribute("src");
+            if (src != null && src != '' && e.getAttribute('data-douban-loaded') !== 'true') {
+                getDoubanDetail(src, e);
+            }
         });
+    }
 
-        document.querySelectorAll("douban").forEach((e) => {
-            observer.observe(e);
-        });
-    };
+    function init() {
+        loadDouban();
+        // 监听后续插入的 <douban> 元素(客户端无刷新跳转/懒加载/水合等)
+        var mo = new MutationObserver(loadDouban);
+        mo.observe(document.documentElement, { childList: true, subtree: true });
+        // 兜底：稍后再扫一次
+        setTimeout(loadDouban, 300);
+    }
 
-    document.addEventListener("DOMContentLoaded", () => {
-        mf();
-    }, {
-        once: true
-    });
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", init, { once: true });
+    } else {
+        init();
+    }
 
-    document.addEventListener("pjax:success", () => {
-        mf();
-    });
+    document.addEventListener("pjax:success", init);
 
 })();

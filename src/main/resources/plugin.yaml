@@ -6,8 +6,8 @@ metadata:
     "store.halo.run/app-id": "app-srBOL"
 spec:
   enabled: true
-  requires: ">=2.26.0"
-  version: "1.2.8"
+  requires: ">=2.28.0"
+  version: "1.2.9"
   author:
     name: 困困鱼
     website: https://github.com/chengzhongxue
