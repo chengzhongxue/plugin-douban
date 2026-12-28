@@ -2,7 +2,6 @@
 import type { NodeViewProps } from '@halo-dev/richtext-editor'
 import { NodeViewWrapper } from "@halo-dev/richtext-editor";
 import { computed, onMounted, ref } from "vue";
-import { VButton,VSpace,VDropdown} from "@halo-dev/components";
 import { doubanQueryApiClient } from "@/api";
 import type { DoubanMovieData } from '@/api/generated'
 import { utils } from '@halo-dev/ui-shared'
@@ -36,13 +35,14 @@ const handleCheckAllChange = async () => {
   selecteDoubanMovie.value = data
 };
 
-const handleEnterSetExternalLink = () => {
+const handleEnterSetExternalLink = async () => {
   if (!editorLinkObtain.value) {
     return;
   }
   props.updateAttributes({
     src: editorLinkObtain.value,
   });
+  await handleCheckAllChange();
 };
 
 const handleResetInit = () => {
@@ -62,31 +62,20 @@ const handleResetInit = () => {
       <div v-if="!src || !selecteDoubanMovie?.name" class=":uno: relative">
         <div class=":uno: flex h-64 w-full items-center justify-center" style="height: 180px;">
           <div
-            class=":uno: flex h-full w-full cursor-pointer flex-col items-center justify-center border-2 border-dashed border-gray-300 bg-gray-50"
+            class=":uno: flex h-full w-full flex-col items-center justify-center border-2 border-dashed border-gray-300 bg-gray-50"
+            contenteditable="false"
           >
             <div
-              class=":uno: flex flex-col items-center justify-center space-y-7 pb-6 pt-5 editor-link-obtain"
+              class=":uno: flex flex-col items-center justify-center space-y-3 pb-6 pt-5 editor-link-obtain"
             >
-              <VSpace>
-                <VDropdown>
-                  <div class=":uno: flex h-14 w-14 items-center justify-center rounded-full bg-primary/20" style="margin: 0.8em 1.5em;">
-                    <svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" style="font-size: 1.6rem;">
-                      <path fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 20h16M5 4h14M8 8h8a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2v-2a2 2 0 0 1 2-2m8 6l-2 6m-6-3l1 3">
-                      </path>
-                    </svg>
-                  </div>
-                  <VButton>输入链接</VButton>
-                  <template #popper>
-                    <input
-                      v-model="editorLinkObtain"
-                      class=":uno: block w-full rounded-md border border-gray-300 bg-gray-50 px-2 py-1.5 text-sm text-gray-900 hover:bg-gray-100"
-                      placeholder="输入链接，按回车确定"
-                      @keydown.enter="handleEnterSetExternalLink"
-                      @change="handleCheckAllChange"
-                    />
-                  </template>
-                </VDropdown>
-              </VSpace>
+              <input
+                v-model="editorLinkObtain"
+                class=":uno: w-96 max-w-[80%] rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 outline-none hover:bg-gray-100 focus:border-blue-400"
+                placeholder="粘贴豆瓣链接，按回车确定"
+                @keydown.enter.prevent="handleEnterSetExternalLink"
+                @change="handleCheckAllChange"
+              />
+              <span class=":uno: text-sm text-gray-400">粘贴豆瓣条目链接后回车，自动识别为电影卡片</span>
             </div>
           </div>
         </div>
@@ -111,10 +100,14 @@ const handleResetInit = () => {
         <div
           v-if="src"
           class=":uno: absolute left-0 top-0 hidden h-1/4 w-full cursor-pointer justify-end bg-gradient-to-b from-gray-300 to-transparent p-2 ease-in-out group-hover:flex"
+          contenteditable="false"
         >
-          <VButton size="sm" type="secondary" @click="handleResetInit">
+          <button
+            class=":uno: rounded bg-gray-200 px-3 py-1 text-sm text-gray-700 hover:bg-gray-300"
+            @click="handleResetInit"
+          >
             替换
-          </VButton>
+          </button>
         </div>
       </div>
     </div>
